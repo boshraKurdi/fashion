@@ -170,7 +170,7 @@ CREATE TABLE product_variants (
   CONSTRAINT fk_variants_size FOREIGN KEY (size_id) REFERENCES sizes(id) ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT chk_variants_price CHECK (price IS NULL OR price >= 0),
   CONSTRAINT chk_variants_sale_price CHECK (sale_price IS NULL OR (sale_price >= 0 AND (price IS NULL OR sale_price <= price))),
-  UNIQUE KEY uq_variants_sku (sku),
+  UNIQUE KEY uq_variants_product_sku (product_id, sku),
   INDEX idx_variants_product (product_id)
 ) ENGINE=InnoDB;
 

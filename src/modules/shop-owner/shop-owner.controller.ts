@@ -260,7 +260,7 @@ export const reviewSummaryController: RequestHandler = async (req, res) => {
 };
 
 export const currentSubscriptionController: RequestHandler = async (req, res) => {
-  res.status(200).json({ success: true, message: "Current subscription retrieved successfully", data: await service.getCurrentSubscription(getOwnerId(req)) });
+  res.status(200).json({ success: true, message: "Shops retrieved successfully", data: await service.listOwnerShops(getOwnerId(req)) });
 };
 
 export const subscriptionHistoryController: RequestHandler = async (req, res) => {

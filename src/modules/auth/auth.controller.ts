@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   AppError,
   changePassword,
+  getLoginUser,
   getSafeUser,
   login,
   register,
@@ -59,7 +60,7 @@ export const loginController: RequestHandler = async (req, res) => {
     success: true,
     message: "Login successful",
     data: {
-      user: getSafeUser(result.user),
+      user: getLoginUser(result.user),
       accessToken: result.accessToken,
       tokenType: "Bearer",
       expiresIn: result.expiresIn,

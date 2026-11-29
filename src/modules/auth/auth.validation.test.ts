@@ -7,6 +7,7 @@ import {
   verificationEmailSchema,
   verifyEmailSchema,
 } from "./auth.validation.js";
+import { getLoginUser } from "./auth.service.js";
 
 const strongPassword = "FashionPass1!";
 
@@ -59,6 +60,29 @@ test("login rejects unknown request fields", () => {
     password: strongPassword,
     role: "ADMIN",
   }).success, false);
+});
+
+test("login user includes account status without exposing password fields", () => {
+  const userWithPassword = {
+    id: "12",
+    name: "Test Shop Owner",
+    email: "owner@example.com",
+    phone: null,
+    role: "SHOP_OWNER" as const,
+    status: "ACTIVE" as const,
+    email_verified_at: new Date("2026-11-28T00:34:07.000Z"),
+    password: "password-hash",
+  };
+
+  assert.deepEqual(getLoginUser(userWithPassword), {
+    id: "12",
+    name: "Test Shop Owner",
+    email: "owner@example.com",
+    phone: null,
+    role: "SHOP_OWNER",
+    status: "ACTIVE",
+    email_verified_at: new Date("2026-11-28T00:34:07.000Z"),
+  });
 });
 
 test("passwords exceeding bcrypt's UTF-8 byte limit are rejected", () => {

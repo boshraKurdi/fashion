@@ -185,7 +185,14 @@ filtered with `status=ARCHIVED`.
   collection, and variants.
 - **Errors:** `400` invalid category/brand, price, variant, or image data;
   `401`, `403` active products require an approved shop, `404`, `409` duplicate
-  SKU, `500`.
+  SKU within the same product, `500`.
+- A SKU may be reused by variants belonging to different products; it must
+  remain unique among variants of a single product.
+- Apply the database migration before deploying this change:
+
+```sh
+npx prisma db execute --file database/migrations/20261129190000_scope_variant_sku_to_product.sql --schema prisma/schema.prisma
+```
 
 ### Update product
 
@@ -528,15 +535,15 @@ orders are terminal.
 
 ## Subscriptions
 
-### Get current subscription
+### List owner's shops
 
 - **GET** `http://localhost:3000/api/v1/shop-owner/subscription`
-- **Purpose:** Get the current unexpired active subscription, including plan
-  information; `data` is `null` when there is none.
+- **Purpose:** List all shops owned by the authenticated owner with each shop's
+  ID, name, and status. `data` is an empty array when the owner has no shops.
 - **Role/auth:** `SHOP_OWNER`; JWT required. Header: `Authorization: Bearer <accessToken>`.
 - **Query/body:** None.
-- **Success:** `200`, success envelope with subscription or `null`.
-- **Errors:** `401`, `403`, `404` no shop, `409`, `500`.
+- **Success:** `200`, success envelope with an array of shops.
+- **Errors:** `401`, `403`, `500`.
 
 ### Get subscription history
 
