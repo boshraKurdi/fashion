@@ -1,5 +1,13 @@
 # Public Products API
 
+## List categories
+
+- **GET** `/api/v1/categories`
+- Root categories are paginated as before. Each category now includes a
+  `children` array containing its active direct child categories.
+- Use `parentId` to list a parent's child categories; each returned category
+  also includes its own active direct children.
+
 ## List products
 
 - **GET** `/api/v1/products`
