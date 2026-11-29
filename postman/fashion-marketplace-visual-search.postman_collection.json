@@ -1,0 +1,33 @@
+{
+  "info": {
+    "name": "Fashion Marketplace Visual Product Search",
+    "description": "Find active marketplace products similar to an uploaded clothing image.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Find similar products from image",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "image",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/api/v1/products/visual-search"
+      }
+    }
+  ]
+}

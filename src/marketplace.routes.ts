@@ -1,15 +1,28 @@
 import type { RequestHandler } from "express";
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./config/database.js";
 import { authenticate } from "./middlewares/auth.middleware.js";
 import { authorizeRoles } from "./middlewares/role.middleware.js";
+import { visualSearchUploadMiddleware } from "./middlewares/visual-search-upload.middleware.js";
 import { AppError } from "./modules/auth/auth.service.js";
+import { getClothingSearchTerms, rankSimilarProducts } from "./modules/products/product-visual-match.js";
 import { withDefaultProductImages } from "./modules/products/product-images.js";
+import { analyzeClothingBuffer } from "./modules/products/visual-search.service.js";
 
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 100;
+const visualSearchLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { success: false, message: "Too many image searches. Try again later." },
+});
+const MAX_VISUAL_SEARCH_CANDIDATES = 300;
+const VISUAL_SEARCH_RESULT_LIMIT = 12;
 
 const parsePaginatedQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -475,6 +488,65 @@ marketplaceRouter.get("/products", async (req, res) => {
 
   sendPaginated(res, withDefaultProductImages(products, defaultImageUrl), page, limit, total);
 });
+
+marketplaceRouter.post(
+  "/products/visual-search",
+  visualSearchLimiter,
+  visualSearchUploadMiddleware,
+  async (req, res) => {
+    const image = req.file;
+    if (!image) {
+      throw new AppError("Upload an image using the image field", 400);
+    }
+
+    const attributes = await analyzeClothingBuffer(image.buffer, image.mimetype);
+    const searchTerms = getClothingSearchTerms(attributes);
+    if (searchTerms.length === 0) {
+      throw new AppError("Could not identify clothing attributes in the image", 422);
+    }
+
+    const candidateWhere: Prisma.ProductWhereInput = {
+      ...productVisibleWhere(),
+      OR: searchTerms.map((term) => ({
+        OR: [
+          { name: { contains: term } },
+          { description: { contains: term } },
+          { category: { is: { name: { contains: term } } } },
+          { brand: { is: { name: { contains: term } } } },
+          { variants: { some: { color: { is: { name: { contains: term } } } } } },
+        ],
+      })),
+    };
+    const candidates = await prisma.product.findMany({
+      where: candidateWhere,
+      orderBy: [{ created_at: "desc" }, { id: "desc" }],
+      take: MAX_VISUAL_SEARCH_CANDIDATES,
+      select: topProductSelect,
+    });
+    const products = rankSimilarProducts(candidates, attributes).slice(0, VISUAL_SEARCH_RESULT_LIMIT);
+
+    const host = req.get("host");
+    if (!host) {
+      throw new AppError("Could not determine API host for the default product image", 500);
+    }
+    const defaultImageUrl = new URL("/api/v1/product-placeholder.svg", `${req.protocol}://${host}`).toString();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        analysis: attributes,
+        products: withDefaultProductImages(
+          products.map(({ product, matchScore }) => ({ ...product, matchScore })),
+          defaultImageUrl,
+        ),
+      },
+      meta: {
+        total: products.length,
+        resultLimit: VISUAL_SEARCH_RESULT_LIMIT,
+      },
+    });
+  },
+);
 
 marketplaceRouter.get("/products/:id", async (req, res) => {
   const productId = toBigInt(req.params.id, "Product ID");

@@ -156,7 +156,7 @@ filtered with `status=ARCHIVED`.
 - **Purpose:** Create a product in the authenticated owner's shop.
 - **Role/auth:** `SHOP_OWNER`; JWT required.
 - **Headers:** `Authorization: Bearer <accessToken>`,
-  `Content-Type: application/json`.
+  `Content-Type: application/json` (or `multipart/form-data` when uploading images).
 - **Query:** None.
 - **Body:**
 
@@ -179,6 +179,8 @@ filtered with `status=ARCHIVED`.
 }
 ```
 
+- In `multipart/form-data`, numeric fields such as `price` and `salePrice` may
+  be sent as text values; the API converts them to numbers.
 - **Success:** `201`, standard success envelope with the new product, image
   collection, and variants.
 - **Errors:** `400` invalid category/brand, price, variant, or image data;

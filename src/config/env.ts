@@ -3,11 +3,18 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
-config({ path: resolve(dirname(fileURLToPath(import.meta.url)), "../../.env") });
+const dotenvConfig = config({ path: resolve(dirname(fileURLToPath(import.meta.url)), "../../.env") });
+const fileGroqApiKey = dotenvConfig.parsed?.GROQ_API_KEY?.trim();
+const processGroqApiKey = process.env.GROQ_API_KEY?.trim();
+if (fileGroqApiKey && processGroqApiKey && fileGroqApiKey !== processGroqApiKey) {
+  console.warn("GROQ_API_KEY from the process environment overrides the value in .env");
+}
 
 const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  GROQ_API_KEY: z.string().trim().min(1).optional(),
+  GROQ_MODEL: z.string().trim().min(1).default("qwen/qwen3.8-27b"),
   JWT_ACCESS_SECRET: z
     .string()
     .min(32, "JWT_ACCESS_SECRET must contain at least 32 characters"),

@@ -8,6 +8,14 @@ import {
   shopRequestSchema,
   shopUpdateSchema,
 } from "./shop-owner.validation.js";
+import { normalizeMultipartFields } from "./shop-owner.multipart.js";
+
+test("multipart product fields normalize numeric strings without optional JSON fields", () => {
+  assert.deepEqual(normalizeMultipartFields({ price: "59.99", salePrice: "49.99" }), {
+    price: 59.99,
+    salePrice: 49.99,
+  });
+});
 
 test("shop requests require a name and reject ownership or approval fields", () => {
   const valid = { name: "Atelier North", phone: "+966500000000" };

@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from "express";
 import { z } from "zod";
 import { removeShopImageUploads } from "../../middlewares/shop-image-upload.middleware.js";
 import { AppError } from "../auth/auth.service.js";
+import { normalizeMultipartFields } from "./shop-owner.multipart.js";
 import {
   branchCreateSchema, branchStatusSchema, branchUpdateSchema, imageCreateSchema, imageUpdateSchema,
   offerCreateSchema, offerListQuerySchema, offerStatusSchema, offerUpdateSchema, orderListQuerySchema,
@@ -26,23 +27,9 @@ function parseMultipartJson(body: Record<string, unknown>): Record<string, unkno
       } catch {
         throw new AppError(`Invalid ${key} JSON`, 400);
       }
-      for (const key of ["price", "salePrice"]) {
-        if (typeof parsed[key] === "string" && parsed[key].trim()) parsed[key] = Number(parsed[key]);
-      }
-      if (typeof parsed.isPrimary === "string") parsed.isPrimary = parsed.isPrimary === "true";
-      if (typeof parsed.sortOrder === "string" && parsed.sortOrder.trim()) parsed.sortOrder = Number(parsed.sortOrder);
-      if (parsed.imageMetadata && Array.isArray(parsed.imageMetadata)) {
-        parsed.imageMetadata = parsed.imageMetadata.map((item) => {
-          if (!item || typeof item !== "object") return item;
-          const metadata = { ...(item as Record<string, unknown>) };
-          if (typeof metadata.isPrimary === "string") metadata.isPrimary = metadata.isPrimary === "true";
-          if (typeof metadata.sortOrder === "string") metadata.sortOrder = Number(metadata.sortOrder);
-          return metadata;
-        });
-      }
     }
   }
-  return parsed;
+  return normalizeMultipartFields(parsed);
 }
 
 function getOwnerId(req: Request): string {
