@@ -1,5 +1,23 @@
 # Public Products API
 
+## Generate an advertisement from a product image
+
+- **POST** `/api/v1/advertisements/generate`
+- Send `multipart/form-data` with a required `image` file (JPEG, PNG, or
+  WebP, up to 4 MiB) and a required, non-empty `category`.
+- Optional text fields: `category_description`, `gender` (`male`, `female`,
+  `unisex`, or `not_applicable`), `product_name`, `product_description`,
+  `brand_identity` (JSON text), `additional_instructions`, and `upscale`
+  (`true` or `false`).
+- Node.js forwards the multipart request to FastAPI and preserves its response
+  status and JSON payload. Relative `data.advertisement_image` paths are made
+  absolute using `IMAGE_API_PUBLIC_URL`.
+- Configure `ADVERTISEMENT_API_URL` (default
+  `http://127.0.0.1:8000/api/v1/advertisements/generate`) and
+  `IMAGE_API_PUBLIC_URL` (default `http://127.0.0.1:8000`). Ensure FastAPI is
+  running and has `GROQ_API_KEY` configured. Upstream connection failures return
+  HTTP `502`.
+
 ## List categories
 
 - **GET** `/api/v1/categories`

@@ -14,6 +14,9 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   IMAGE_SIMILARITY_API_URL: z.string().url().default("http://127.0.0.1:8000"),
+  ADVERTISEMENT_API_URL: z.string().url()
+    .default("http://127.0.0.1:8000/api/v1/advertisements/generate"),
+  IMAGE_API_PUBLIC_URL: z.string().url().default("http://127.0.0.1:8000"),
   IMAGE_SIMILARITY_ALLOWED_IMAGE_HOSTS: z.string().default("images.unsplash.com"),
   IMAGE_SIMILARITY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(1800000).default(900000),
   GROQ_API_KEY: z.string().trim().min(1).optional(),
@@ -76,6 +79,20 @@ const environmentSchema = z.object({
       path: ["IMAGE_SIMILARITY_API_URL"],
       message: "Must be an HTTP(S) URL without embedded credentials",
     });
+  }
+
+  for (const [key, configuredUrl] of [
+    ["ADVERTISEMENT_API_URL", value.ADVERTISEMENT_API_URL],
+    ["IMAGE_API_PUBLIC_URL", value.IMAGE_API_PUBLIC_URL],
+  ] as const) {
+    const url = new URL(configuredUrl);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      context.addIssue({
+        code: "custom",
+        path: [key],
+        message: "Must be an HTTP(S) URL without embedded credentials",
+      });
+    }
   }
 });
 
