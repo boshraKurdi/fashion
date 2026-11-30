@@ -3,9 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { corsOrigins, env } from "./config/env.js";
 import { uploadDirectory } from "./middlewares/shop-image-upload.middleware.js";
-import { authenticate } from "./middlewares/auth.middleware.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
-import { authorizeRoles } from "./middlewares/role.middleware.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 import { shopOwnerRouter } from "./modules/shop-owner/shop-owner.routes.js";
@@ -69,7 +67,7 @@ app.use(
 );
 app.use("/uploads", express.static(uploadDirectory, { dotfiles: "deny", index: false, maxAge: "1d" }));
 app.use(express.json({ limit: "10kb" }));
-app.get("/api/test-groq", authenticate, authorizeRoles("ADMIN"), async (_req, res) => {
+app.get("/api/test-groq", async (_req, res) => {
   res.status(200).json({ success: true, data: await testGroqConnection() });
 });
 app.use("/api/v1/auth", authRouter);
