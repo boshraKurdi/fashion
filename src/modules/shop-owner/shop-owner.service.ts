@@ -726,12 +726,11 @@ export async function getReviewSummary(ownerId: string) {
   };
 }
 
-export async function getCurrentSubscription(ownerId: string) {
-  const shop = await getOwnedShop(ownerId);
-  return prisma.shopSubscription.findFirst({
-    where: { shop_id: shop!.id, status: "ACTIVE", end_at: { gte: new Date() } },
-    orderBy: [{ end_at: "desc" }, { id: "desc" }],
-    include: { plan: true },
+export async function listOwnerShops(ownerId: string) {
+  return prisma.shop.findMany({
+    where: { owner_id: BigInt(ownerId) },
+    orderBy: [{ created_at: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, status: true },
   });
 }
 

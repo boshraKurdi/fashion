@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 import { shopOwnerRouter } from "./modules/shop-owner/shop-owner.routes.js";
+import { imageSimilarityRouter } from "./modules/products/image-similarity.routes.js";
 import { testGroqConnection } from "./modules/products/visual-search.service.js";
 import { marketplaceRouter } from "./marketplace.routes.js";
 import { makeUploadsAbsolute } from "./services/upload-url.js";
@@ -73,6 +74,7 @@ app.get("/api/test-groq", async (_req, res) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1/shop-owner", shopOwnerRouter);
+app.use("/api/v1/products", imageSimilarityRouter);
 app.use("/api/v1", marketplaceRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -47,7 +47,15 @@ export class AppError extends Error {
 }
 
 function toPublicUser(user: Prisma.UserGetPayload<{ select: typeof publicUserSelect }>): PublicUser {
-  return { ...user, id: user.id.toString() };
+  return {
+    id: user.id.toString(),
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    status: user.status,
+    email_verified_at: user.email_verified_at,
+  };
 }
 
 const emailVerificationCodeLifetimeMs = 10 * 60 * 1000;
@@ -95,8 +103,26 @@ async function deliverVerificationEmail(user: { id: bigint; name: string; email:
 }
 
 export function getSafeUser(user: PublicUser): Omit<PublicUser, "status"> {
-  const { status: _status, ...safeUser } = user;
-  return safeUser;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    email_verified_at: user.email_verified_at,
+  };
+}
+
+export function getLoginUser(user: PublicUser): PublicUser {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    role: user.role,
+    status: user.status,
+    email_verified_at: user.email_verified_at,
+  };
 }
 
 export async function register(input: RegisterInput): Promise<PublicUser> {

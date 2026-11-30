@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { authenticate } from "../../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../../middlewares/role.middleware.js";
-import { assetImageUploadMiddleware } from "../../middlewares/shop-image-upload.middleware.js";
+import { assetImageUploadMiddleware, shopImageUploadMiddleware } from "../../middlewares/shop-image-upload.middleware.js";
 import {
   archiveProductController, createBranchController, createOfferController, createProductController,
   createProductImageController, createProductVariantController, createSubscriptionController,
@@ -21,8 +21,8 @@ shopOwnerRouter.use(authenticate, authorizeRoles("SHOP_OWNER"));
 
 shopOwnerRouter.get("/dashboard", dashboardController);
 shopOwnerRouter.get("/shop", getShopController);
-shopOwnerRouter.patch("/shop", updateShopController);
-
+// shopOwnerRouter.patch("/shop", updateShopController);
+shopOwnerRouter.patch("/shop", shopImageUploadMiddleware, updateShopController);
 shopOwnerRouter.get("/products", listProductsController);
 shopOwnerRouter.get("/products/:id", getProductController);
 shopOwnerRouter.post("/products", assetImageUploadMiddleware, createProductController);

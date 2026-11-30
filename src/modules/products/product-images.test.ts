@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { withDefaultProductImages } from "./product-images.js";
+import { isPlaceholderProductImage, withDefaultProductImages } from "./product-images.js";
 
 const defaultImageUrl = "http://localhost:3000/api/v1/product-placeholder.svg";
 
@@ -34,4 +34,13 @@ test("preserves valid product images without adding a placeholder", () => {
 
   assert.ok(product);
   assert.deepEqual(product.images, [image]);
+});
+
+test("recognizes stored and API-generated product placeholder URLs", () => {
+  assert.equal(isPlaceholderProductImage("/uploads/product-placeholder.jpg"), true);
+  assert.equal(
+    isPlaceholderProductImage("https://api.example.test/api/v1/product-placeholder.svg?v=1"),
+    true,
+  );
+  assert.equal(isPlaceholderProductImage("/uploads/products/real-product.jpg"), false);
 });

@@ -40,6 +40,17 @@ test("visual search accepts image uploads using image or file form fields", asyn
       assert.equal(uploadResponse.status, 200);
       assert.equal(await uploadResponse.text(), fieldName);
     }
+
+    const invalidForm = new FormData();
+    invalidForm.append("image", new Blob([new Uint8Array([0x00, 0x01, 0x02])], {
+      type: "image/jpeg",
+    }), "invalid.jpg");
+    const invalidResponse = await fetch(`http://127.0.0.1:${address.port}`, {
+      method: "POST",
+      body: invalidForm,
+    });
+    assert.equal(invalidResponse.status, 400);
+    assert.equal(await invalidResponse.text(), "upload failed");
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());

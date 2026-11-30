@@ -13,6 +13,17 @@ export type DefaultProductImage = {
   is_placeholder: true;
 };
 
+export function isPlaceholderProductImage(image: string): boolean {
+  let pathname: string;
+  try {
+    pathname = new URL(image, "http://local.invalid").pathname;
+    pathname = decodeURIComponent(pathname);
+  } catch {
+    return false;
+  }
+  return /(?:^|\/)product-placeholder\.(?:jpe?g|png|webp|svg)$/i.test(pathname);
+}
+
 export function withDefaultProductImages<T extends { images: ProductImage[] }>(
   products: T[],
   defaultImageUrl: string,

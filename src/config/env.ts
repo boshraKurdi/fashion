@@ -13,6 +13,9 @@ if (fileGroqApiKey && processGroqApiKey && fileGroqApiKey !== processGroqApiKey)
 const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  IMAGE_SIMILARITY_API_URL: z.string().url().default("http://127.0.0.1:8000"),
+  IMAGE_SIMILARITY_ALLOWED_IMAGE_HOSTS: z.string().default("images.unsplash.com"),
+  IMAGE_SIMILARITY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(1800000).default(900000),
   GROQ_API_KEY: z.string().trim().min(1).optional(),
   GROQ_MODEL: z.string().trim().min(1).default("qwen/qwen3.8-27b"),
   JWT_ACCESS_SECRET: z
@@ -59,6 +62,19 @@ const environmentSchema = z.object({
       code: "custom",
       path: ["SMTP_PASSWORD"],
       message: "SMTP_USER and SMTP_PASSWORD must be configured together",
+    });
+  }
+
+  const imageSimilarityUrl = new URL(value.IMAGE_SIMILARITY_API_URL);
+  if (
+    !["http:", "https:"].includes(imageSimilarityUrl.protocol) ||
+    imageSimilarityUrl.username ||
+    imageSimilarityUrl.password
+  ) {
+    context.addIssue({
+      code: "custom",
+      path: ["IMAGE_SIMILARITY_API_URL"],
+      message: "Must be an HTTP(S) URL without embedded credentials",
     });
   }
 });

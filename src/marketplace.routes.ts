@@ -383,7 +383,18 @@ marketplaceRouter.get("/categories", async (req, res) => {
       orderBy: { name: "asc" },
       skip,
       take: limit,
-      select: { id: true, name: true, slug: true, image: true, parent_id: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        image: true,
+        parent_id: true,
+        children: {
+          where: { status: 1 },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, slug: true, image: true, parent_id: true },
+        },
+      },
     }),
     prisma.category.count({ where }),
   ]);

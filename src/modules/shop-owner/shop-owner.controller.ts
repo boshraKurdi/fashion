@@ -59,12 +59,55 @@ export const getShopController: RequestHandler = async (req, res) => {
   res.status(200).json({ success: true, message: "Shop retrieved successfully", data });
 };
 
+// export const updateShopController: RequestHandler = async (req, res) => {
+//   const data = await service.updateShop(getOwnerId(req), parse(shopUpdateSchema, req.body));
+//   const { owner_id: _ownerId, ...shop } = data;
+//   res.status(200).json({ success: true, message: "Shop updated successfully", data: shop });
+// };
+// في updateShopController:
 export const updateShopController: RequestHandler = async (req, res) => {
-  const data = await service.updateShop(getOwnerId(req), parse(shopUpdateSchema, req.body));
-  const { owner_id: _ownerId, ...shop } = data;
-  res.status(200).json({ success: true, message: "Shop updated successfully", data: shop });
-};
+  const rawBody = { ...(req.body as Record<string, unknown>) };
 
+  for (const key of [
+    "description",
+    "phone",
+    "email",
+    "facebookUrl",
+    "instagramUrl",
+    "whatsappUrl",
+  ]) {
+    if (rawBody[key] === "") {
+      delete rawBody[key];
+    }
+  }
+
+  const files =
+    req.files && !Array.isArray(req.files)
+      ? (req.files as Record<string, Express.Multer.File[]>)
+      : undefined;
+
+  const logoFile = files?.logo?.[0];
+  const coverFile = files?.coverImage?.[0];
+
+  if (logoFile) {
+    rawBody.logo = `/uploads/shops/${logoFile.filename}`;
+  }
+  if (coverFile) {
+    rawBody.coverImage = `/uploads/shops/${coverFile.filename}`;
+  }
+
+  const data = await service.updateShop(
+    getOwnerId(req),
+    parse(shopUpdateSchema, rawBody)
+  );
+  const { owner_id: _ownerId, ...shop } = data;
+
+  res.status(200).json({
+    success: true,
+    message: "Shop updated successfully",
+    data: shop,
+  });
+};
 export const createShopRequestController: RequestHandler = async (req, res) => {
   const files = req.files && !Array.isArray(req.files) ? Object.values(req.files).flat() : [];
   try {
@@ -260,7 +303,7 @@ export const reviewSummaryController: RequestHandler = async (req, res) => {
 };
 
 export const currentSubscriptionController: RequestHandler = async (req, res) => {
-  res.status(200).json({ success: true, message: "Current subscription retrieved successfully", data: await service.getCurrentSubscription(getOwnerId(req)) });
+  res.status(200).json({ success: true, message: "Shops retrieved successfully", data: await service.listOwnerShops(getOwnerId(req)) });
 };
 
 export const subscriptionHistoryController: RequestHandler = async (req, res) => {
