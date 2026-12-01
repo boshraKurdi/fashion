@@ -4,7 +4,7 @@ import { authorizeRoles } from "../../middlewares/role.middleware.js";
 import { assetImageUploadMiddleware, shopImageUploadMiddleware } from "../../middlewares/shop-image-upload.middleware.js";
 import {
   archiveProductController, createBranchController, createOfferController, createProductController,
-  createProductImageController, createProductVariantController, createSubscriptionController,
+  createProductImageController, createProductVariantController, createReviewController, createSubscriptionController,
   currentSubscriptionController, dashboardController, deleteBranchController, deleteOfferController,
   deleteProductImageController, deleteProductVariantController, getBranchController, getOfferController,
   getOrderController, getProductController, getShopController, listBranchesController, listOffersController,
@@ -61,3 +61,13 @@ shopOwnerRouter.get("/subscription", currentSubscriptionController);
 shopOwnerRouter.get("/subscription/history", subscriptionHistoryController);
 shopOwnerRouter.get("/subscription/plans", subscriptionPlansController);
 shopOwnerRouter.post("/subscription", createSubscriptionController);
+
+
+// import { Router } from "express";
+// import { authenticate } from "../../middlewares/auth.middleware.js";
+// // import { createReviewController } from "../shop-owner/shop-owner.controller.js";
+
+// const router = Router();
+
+// يطابق: POST {{url}}/api/v1/shops/:shopId/reviews
+shopOwnerRouter.post("/shops/:shopId/reviews", authenticate, createReviewController);

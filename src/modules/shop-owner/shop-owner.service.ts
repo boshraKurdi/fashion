@@ -787,3 +787,90 @@ export async function requestSubscription(ownerId: string, planId: bigint) {
     include: { plan: true },
   });
 }
+
+
+
+export async function createShopReview(
+  userId: string,
+  shopId: bigint,
+  input: {
+    rating: number;
+    comment?: string | null | undefined;
+    orderId?: string | null | undefined;
+  }
+) {
+  const userIdBigInt = BigInt(userId);
+  const orderIdBigInt = input.orderId ? BigInt(input.orderId) : null;
+
+  const shop = await prisma.shop.findUnique({
+    where: { id: shopId },
+    select: { id: true, status: true },
+  });
+  if (!shop) {
+    throw new AppError("Shop not found", 404);
+  }
+
+  if (orderIdBigInt) {
+    const order = await prisma.order.findFirst({
+      where: {
+        id: orderIdBigInt,
+        user_id: userIdBigInt,
+        shop_id: shopId,
+      },
+      select: { id: true },
+    });
+    if (!order) {
+      throw new AppError("Order not found for this user and shop", 400);
+    }
+
+    const existingOrderReview = await prisma.shopReview.findUnique({
+      where: {
+        user_id_order_id: {
+          user_id: userIdBigInt,
+          order_id: orderIdBigInt,
+        },
+      },
+      select: { id: true },
+    });
+    if (existingOrderReview) {
+      throw new AppError("You have already reviewed this order", 409);
+    }
+  } else {
+    const existingShopReview = await prisma.shopReview.findFirst({
+      where: {
+        user_id: userIdBigInt,
+        shop_id: shopId,
+        order_id: null,
+      },
+      select: { id: true },
+    });
+    if (existingShopReview) {
+      throw new AppError("You have already reviewed this shop", 409);
+    }
+  }
+
+  const created = await prisma.shopReview.create({
+    data: {
+      user_id: userIdBigInt,
+      shop_id: shopId,
+      order_id: orderIdBigInt,
+      rating: input.rating,
+      comment: input.comment?.trim() ? input.comment.trim() : null,
+      status: "PENDING",
+    },
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      status: true,
+      created_at: true,
+      user: { select: { name: true } },
+    },
+  });
+
+  const { user, ...review } = created;
+  return {
+    ...review,
+    customerDisplayName: user.name,
+  };
+}

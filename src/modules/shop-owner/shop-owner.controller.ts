@@ -373,3 +373,25 @@ export const createSubscriptionController: RequestHandler = async (req, res) => 
   const data = await service.requestSubscription(getOwnerId(req), BigInt(body.planId));
   res.status(201).json({ success: true, message: "Subscription request submitted for approval/payment", data });
 };
+
+
+const createReviewBodySchema = z.object({
+  rating: z.coerce.number().int().min(1).max(5),
+  comment: z.string().trim().max(2000).optional().nullable(),
+  orderId: z.string().trim().optional().nullable(),
+});
+
+export const createReviewController: RequestHandler = async (req, res) => {
+  if (!req.authUser) {
+    throw new AppError("Authentication is required", 401);
+  }
+  const shopId = getId(req, "shopId");
+  const body = parse(createReviewBodySchema, req.body);
+  const data = await service.createShopReview(req.authUser.id, shopId, body);
+  res.status(201).json({
+    success: true,
+    message: "Review submitted successfully",
+    data,
+  });
+};
+
