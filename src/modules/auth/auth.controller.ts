@@ -17,6 +17,7 @@ import {
   verificationEmailSchema,
   verifyEmailSchema,
 } from "./auth.validation.js";
+import { prisma } from "../../config/database.js";
 
 function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const result = schema.safeParse(body);
@@ -54,8 +55,43 @@ export const verifyEmailController: RequestHandler = async (req, res) => {
   });
 };
 
+// export const loginController: RequestHandler = async (req, res) => {
+//   const result = await login(parseBody(loginSchema, req.body));
+//   res.status(200).json({
+//     success: true,
+//     message: "Login successful",
+//     data: {
+//       user: getLoginUser(result.user),
+//       accessToken: result.accessToken,
+//       tokenType: "Bearer",
+//       expiresIn: result.expiresIn,
+//     },
+//   });
+// };
 export const loginController: RequestHandler = async (req, res) => {
   const result = await login(parseBody(loginSchema, req.body));
+
+  // جلب متجر المستخدم إن وُجد (يعمل حتى لو كانت حالة المتجر PENDING)
+  const ownedShop =
+    result.shop ??
+    (await prisma.shop.findFirst({
+      where: { owner_id: result.user.id as any},
+      select: {
+        id: true,
+        status: true,
+      },
+      orderBy: { id: "asc" },
+    }));
+
+  const shopInfo = ownedShop
+    ? {
+        hasShop: true as const,
+        shopId: ownedShop.id.toString(),
+        shopStatus: ownedShop.status,
+        is_accepted: ownedShop.status === "APPROVED",
+      }
+    : undefined;
+
   res.status(200).json({
     success: true,
     message: "Login successful",
@@ -64,10 +100,10 @@ export const loginController: RequestHandler = async (req, res) => {
       accessToken: result.accessToken,
       tokenType: "Bearer",
       expiresIn: result.expiresIn,
+      ...(shopInfo ? { shop: shopInfo, is_accepted: shopInfo.is_accepted } : {}),
     },
   });
 };
-
 export const meController: RequestHandler = (req, res) => {
   if (!req.authUser) {
     throw new AppError("Authentication is required", 401);

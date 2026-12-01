@@ -53,12 +53,26 @@ export const dashboardController: RequestHandler = async (req, res) => {
   res.status(200).json({ success: true, message: "Dashboard retrieved successfully", data: await service.getDashboard(getOwnerId(req)) });
 };
 
+// export const getShopController: RequestHandler = async (req, res) => {
+//   const shop = await service.getOwnedShop(getOwnerId(req));
+//   const { owner_id: _ownerId, ...data } = shop!;
+//   res.status(200).json({ success: true, message: "Shop retrieved successfully", data });
+// };
 export const getShopController: RequestHandler = async (req, res) => {
   const shop = await service.getOwnedShop(getOwnerId(req));
-  const { owner_id: _ownerId, ...data } = shop!;
-  res.status(200).json({ success: true, message: "Shop retrieved successfully", data });
-};
+  const { owner_id: _ownerId, ...restShop } = shop!;
 
+  const data = {
+    ...restShop,
+    is_accepted: restShop.status === "APPROVED",
+  };
+
+  res.status(200).json({
+    success: true,
+    message: "Shop retrieved successfully",
+    data,
+  });
+};
 // export const updateShopController: RequestHandler = async (req, res) => {
 //   const data = await service.updateShop(getOwnerId(req), parse(shopUpdateSchema, req.body));
 //   const { owner_id: _ownerId, ...shop } = data;
@@ -108,29 +122,67 @@ export const updateShopController: RequestHandler = async (req, res) => {
     data: shop,
   });
 };
+// export const createShopRequestController: RequestHandler = async (req, res) => {
+//   const files = req.files && !Array.isArray(req.files) ? Object.values(req.files).flat() : [];
+//   try {
+//     const input = parse(shopRequestSchema, req.body);
+//     const uploaded = req.files && !Array.isArray(req.files) ? req.files : {};
+//     const logo = uploaded.logo?.[0];
+//     const coverImage = uploaded.coverImage?.[0];
+//     const data = await service.createShopRequest(getOwnerId(req), {
+//       ...input,
+//       ...(logo ? { logo: `/uploads/shops/${logo.filename}` } : {}),
+//       ...(coverImage ? { coverImage: `/uploads/shops/${coverImage.filename}` } : {}),
+//     });
+//     const { owner_id: _ownerId, ...shop } = data;
+//     res.status(201).json({
+//       success: true,
+//       message: "Shop request submitted successfully",
+//       data: shop,
+//     });
+//   } catch (error) {
+//     await removeShopImageUploads(files);
+//     throw error;
+//   }
+// };
+
+
+
+const FREE_PLAN_ID = BigInt(1);
+
 export const createShopRequestController: RequestHandler = async (req, res) => {
   const files = req.files && !Array.isArray(req.files) ? Object.values(req.files).flat() : [];
   try {
+    const ownerId = getOwnerId(req);
     const input = parse(shopRequestSchema, req.body);
     const uploaded = req.files && !Array.isArray(req.files) ? req.files : {};
     const logo = uploaded.logo?.[0];
     const coverImage = uploaded.coverImage?.[0];
-    const data = await service.createShopRequest(getOwnerId(req), {
+
+    const data = await service.createShopRequest(ownerId, {
       ...input,
       ...(logo ? { logo: `/uploads/shops/${logo.filename}` } : {}),
       ...(coverImage ? { coverImage: `/uploads/shops/${coverImage.filename}` } : {}),
     });
+
+    const subscription = await service.requestSubscription(ownerId, FREE_PLAN_ID);
+
     const { owner_id: _ownerId, ...shop } = data;
     res.status(201).json({
       success: true,
       message: "Shop request submitted successfully",
-      data: shop,
+      data: {
+        ...shop,
+        subscription,
+      },
     });
   } catch (error) {
     await removeShopImageUploads(files);
     throw error;
   }
 };
+
+
 
 export const listProductsController: RequestHandler = async (req, res) => {
   const query = parse(productListQuerySchema, req.query);
